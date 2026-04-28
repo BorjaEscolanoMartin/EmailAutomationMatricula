@@ -1,0 +1,19 @@
+services:
+  bind9:
+    ports: !reset []
+
+  mailalumnosesserver:
+    volumes:
+      - infraestructura_mail_alumnos_data:/var/mail
+      - infraestructura_mail_alumnos_state:/var/mail-state
+      - infraestructura_mail_alumnos_config:/tmp/docker-mailserver
+    environment:
+      - TZ=Europe/Madrid
+
+  mailiessequerosserver:
+    volumes:
+      - infraestructura_mail_ies_data:/var/mail
+      - infraestructura_mail_ies_state:/var/mail-state
+      - infraestructura_mail_ies_config:/tmp/docker-mailserver
+    environment:
+      - TZ=Europe/Madrid

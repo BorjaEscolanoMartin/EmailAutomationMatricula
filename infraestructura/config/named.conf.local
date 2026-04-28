@@ -1,0 +1,15 @@
+zone "iessequeros.com" {
+    type master;
+    file "/etc/bind/zones/db.iessequeros.com";
+    allow-transfer { none; };
+};
+
+zone "alumnos.es" {
+    type master;
+    file "/etc/bind/zones/db.alumnos.es";
+    allow-transfer { none; };
+};
+zone "2.0.10.in-addr.arpa" {
+    type master;
+    file "/etc/bind/zones/db.10.0.2";
+};

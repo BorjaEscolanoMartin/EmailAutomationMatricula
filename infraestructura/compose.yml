@@ -1,0 +1,102 @@
+services:
+  bind9:
+    image: internetsystemsconsortium/bind9:9.18
+    container_name: bind9
+    restart: unless-stopped
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+    volumes:
+      - ./config:/etc/bind:ro
+      - ./cache:/var/cache/bind
+    networks:
+      mi_red:
+        ipv4_address: 10.0.2.10
+
+  mailalumnosesserver:
+    image: ghcr.io/docker-mailserver/docker-mailserver:latest
+    container_name: mailalumnosesserver
+    hostname: mail
+    domainname: alumnos.es
+    restart: unless-stopped
+    depends_on:
+      - bind9
+    dns:
+      - 10.0.2.10
+    ports:
+      - "1025:25"
+      - "1587:587"
+      - "1143:143"
+      - "1993:993"
+      - "1465:465"
+    environment:
+      - ENABLE_IMAP=1
+      - ENABLE_POP3=0
+      - ENABLE_MANAGESIEVE=0
+      - ONE_DIR=1
+      - SPOOF_PROTECTION=0
+
+      # 👇 añade esto
+      - ENABLE_AMAVIS=0
+      - ENABLE_CLAMAV=0
+      - ENABLE_FAIL2BAN=0
+    volumes:
+      - infraestructura_mail_alumnos_data:/var/mail
+      - infraestructura_mail_alumnos_state:/var/mail-state
+      - infraestructura_mail_alumnos_config:/tmp/docker-mailserver
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      mi_red:
+        ipv4_address: 10.0.2.21
+
+  mailiessequerosserver:
+    image: ghcr.io/docker-mailserver/docker-mailserver:latest
+    container_name: mailiessequerosserver
+    hostname: mail
+    domainname: iessequeros.com
+    restart: unless-stopped
+    depends_on:
+      - bind9
+    dns:
+      - 10.0.2.10
+    ports:
+      - "2025:25"
+      - "2587:587"
+      - "2143:143"
+      - "2993:993"
+      - "2465:465"
+    environment:
+      - ENABLE_IMAP=1
+      - ENABLE_POP3=0
+      - ENABLE_MANAGESIEVE=0
+      - ONE_DIR=1
+      - SPOOF_PROTECTION=0
+      - PERMIT_DOCKER=network
+
+      # 👇 y esto también (recomendado)
+      - ENABLE_AMAVIS=0
+      - ENABLE_CLAMAV=0
+      - ENABLE_FAIL2BAN=0
+    volumes:
+      - infraestructura_mail_ies_data:/var/mail
+      - infraestructura_mail_ies_state:/var/mail-state
+      - infraestructura_mail_ies_config:/tmp/docker-mailserver
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      mi_red:
+        ipv4_address: 10.0.2.22
+
+networks:
+  mi_red:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.0.2.0/24
+
+volumes:
+  infraestructura_mail_alumnos_data:
+  infraestructura_mail_alumnos_state:
+  infraestructura_mail_alumnos_config:
+  infraestructura_mail_ies_data:
+  infraestructura_mail_ies_state:
+  infraestructura_mail_ies_config:

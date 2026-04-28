@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+*.egg-info/
+
+# Robot Framework outputs
+log.html
+report.html
+output.xml
+*.robot.bak
+selenium-screenshot-*.png
+
+# Salidas generadas
+cliente/salida/*.pdf
+cliente/salida/*.crdownload
+cliente/salida/pdfs/
+cliente/webinstituto/datos_formulario.csv
+
+secretaria/salida/pdf/*.pdf
+secretaria/salida/mensajes/*.eml
+secretaria/salida/imagenes_tmp/
+secretaria/salida/imagenes_debug/
+secretaria/salida/correos/
+secretaria/salida/images/
+secretaria/salida/pdfs/
+secretaria/salida/qr_resultados.json
+secretaria/salida/qr_resultados.csv
+secretaria/salida/matriculas.xlsx
+
+secretaria/qr/test/images/
+
+# Infraestructura: datos persistentes y cache
+infraestructura/cache/*
+!infraestructura/cache/.gitkeep
+infraestructura/config_alumnos/mail-data/
+infraestructura/config_alumnos/mail-state/
+infraestructura/config_iessequeros/mail-data/
+infraestructura/config_iessequeros/mail-state/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

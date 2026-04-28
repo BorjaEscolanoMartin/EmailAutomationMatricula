@@ -1,0 +1,6 @@
+robotframework
+rpaframework
+flask
+pymupdf
+pillow
+pyzbar

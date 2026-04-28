@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8" />
+    <title>Matrícula IES SEQUEROS 26/27</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- jsPDF -->
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <!-- QR Code -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+
+    <style>
+        body {
+            background: #f4f4f4;
+            padding-top: 25px;
+        }
+
+        label.required::after {
+            content: " *";
+            color: #dc3545;
+        }
+
+        .card {
+            border-radius: 14px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- Logo + Título -->
+        <div class="text-center mb-4">
+            <img src="/static/images/logo.jpg" alt="Logo" height="90" class="mb-2">
+            <h1 class="fw-bold">Inscripción curso 26/27</h1>
+        </div>
+
+        <div class="card shadow-sm p-4">
+
+            <form id="formulario" onsubmit="event.preventDefault(); generarPDF();">
+
+                <!-- Nombre + Apellidos -->
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label required">Nombre</label>
+                        <input id="nombre" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label required">Apellidos</label>
+                        <input id="apellidos" class="form-control" required />
+                    </div>
+                </div>
+
+                <!-- Dirección + NIA -->
+                <div class="row mb-3">
+                    <div class="col-md-5">
+                        <label class="form-label required">Dirección</label>
+                        <input id="direccion" class="form-control" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label required">NIA</label>
+                        <input id="nia" class="form-control" required />
+                    </div>
+                     <div class="col-md-4">
+                        <label class="form-label required">Correo electrónico</label>
+                        <input id="correo" type="email" class="form-control" required
+                            oninvalid="this.setCustomValidity('Introduce un correo electrónico válido')"
+                            oninput="this.setCustomValidity('')">
+                    </div>
+                </div>
+
+                <!-- Curso + Teléfonos -->
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label required">Curso 26/27</label>
+                        <select id="curso" class="form-select" required>
+                            <option value="">-- selecciona --</option>
+                            <option value="1º ESO">1º ESO</option>
+                             <option value="2º ESO">2º ESO</option>
+                            <option value="3º ESO">3º ESO</option>
+                             <option value="4º ESO">4º ESO</option>
+                            <option value="1º Bachillerato">1º Bachillerato</option>
+                            <option value="2º Bachillerato">2º Bachillerato</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label required">Teléfono padres 1</label>
+                        <input id="tel1" class="form-control" required />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Teléfono padres 2</label>
+                        <input id="tel2" class="form-control" />
+                    </div>
+                </div>
+             
+                <!-- OPTATIVAS -->
+                <div class="mb-3">
+                    <label class="form-label required">Optativas (exactamente 2)</label>
+
+                    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-2" id="optativas">
+                        <div class="col">
+                            <div class="form-check">
+                                <input type="checkbox" value="Informática" class="form-check-input">
+                                <label class="form-check-label">Informática</label>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="form-check">
+                                <input type="checkbox" value="Ampliación Matemáticas" class="form-check-input">
+                                <label class="form-check-label">Ampliación Matemáticas</label>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="form-check">
+                                <input type="checkbox" value="Robótica" class="form-check-input">
+                                <label class="form-check-label">Robótica</label>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="form-check">
+                                <input type="checkbox" value="Francés" class="form-check-input">
+                                <label class="form-check-label">Francés</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label required">Foto del alumno</label>
+
+                    <input id="foto" type="file" accept="image/*" class="d-none" required>
+
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('foto').click()">
+                        Seleccionar foto
+                    </button>
+
+                    <div class="d-flex justify-content-center">
+                        <div id="fotoCard" class="card shadow-sm mt-3 p-2 d-none" style="max-width: 250px;">
+                            <img id="previewFoto" class="img-fluid rounded">
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="text-center mt-4">
+                    <button id="generarpdf" class="btn btn-primary btn-lg px-4">
+                        Generar PDF
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+    <script>
+
+        document.getElementById("foto").addEventListener("change", function (e) {
+            const file = e.target.files[0];
+            const card = document.getElementById("fotoCard");
+            const img = document.getElementById("previewFoto");
+
+            if (!file) {
+                card.classList.add("d-none");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                img.src = ev.target.result;
+                card.classList.remove("d-none");
+            };
+            reader.readAsDataURL(file);
+        });
+
+        function fileToBase64(file) {
+            return new Promise(res => {
+                if (!file) return res(null);
+                const r = new FileReader();
+                r.onload = () => res(r.result);
+                r.readAsDataURL(file);
+            });
+        }
+
+        function validarOptativas() {
+            return [...document.querySelectorAll('#optativas input:checked')]
+                .map(c => c.value);
+        }
+function getImageType(base64) {
+    if (!base64) return null;
+    return base64.substring(base64.indexOf(":") + 1, base64.indexOf(";"));
+}
+function mimeToJsPDFFormat(mime) {
+    if (!mime) return "PNG"; // fallback
+    if (mime.includes("png")) return "PNG";
+    if (mime.includes("jpg") || mime.includes("jpeg")) return "JPEG";
+    return "PNG"; // default
+}
+      async function generarPDF() {
+    // Foto obligatoria
+    const fotoFile = document.getElementById("foto").files[0];
+    if (!fotoFile) {
+        alert("Debes seleccionar una foto del alumno.");
+        return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: "mm", format: "a4" });
+
+    const nombre = document.getElementById("nombre").value.trim();
+    const apellidos = document.getElementById("apellidos").value.trim();
+    const direccion = document.getElementById("direccion").value.trim();
+    const nia = document.getElementById("nia").value.trim();
+    const curso = document.getElementById("curso").value;
+    const tel1 = document.getElementById("tel1").value.trim();
+    const tel2 = document.getElementById("tel2").value.trim();
+    const correo = document.getElementById("correo").value.trim();
+    const optativas = validarOptativas();
+    if (optativas.length !== 2) {
+        alert("Selecciona exactamente 2 optativas.");
+        return;
+    }
+
+    const fotoBase64 = await fileToBase64(fotoFile);
+    const mime = getImageType(fotoBase64);
+    const formato = mimeToJsPDFFormat(mime);
+    const logo = new Image();
+    logo.src = "/static/images/logo.jpg";
+    const optativa1 = optativas[0];
+    const optativa2 = optativas[1];
+    const qrContent = JSON.stringify({ nombre, apellidos, direccion, nia, curso, optativa1, optativa2, correo, tel1, tel2 });
+
+    const qrBase64 = await QRCode.toDataURL(qrContent, {
+        errorCorrectionLevel: "H",
+        width: 400,
+        margin: 1
+    });
+
+    const margin = 12;
+    const pageWidth = doc.internal.pageSize.getWidth();
+    let y = margin;
+
+    // Cabecera: Logo y QR
+    const qrSize = 40;
+    doc.addImage(qrBase64, "PNG", pageWidth - qrSize - margin, y, qrSize, qrSize);
+    doc.addImage(logo, "JPG", 10, 10, 35, 35);
+    y+=35;
+    doc.setFontSize(20);
+    doc.text("Ficha de inscripción 26/27", margin, y + 8);
+
+    y += 20;
+
+    doc.setDrawColor(120);
+    doc.line(margin, y, pageWidth - margin, y);
+    y += 10;
+
+    // Sección de Datos Personales
+    doc.setFontSize(14);
+    doc.text("Datos Personales", margin, y);
+    y += 8;
+
+    doc.setFontSize(12);
+    const datosPersonales = [
+        `Nombre: ${nombre}`,
+        `Apellidos: ${apellidos}`,
+        `NIA: ${nia}`,
+        `Curso: ${curso}`,
+        `Teléfono 1: ${tel1}`,
+        `Teléfono 2: ${tel2 || 'No proporcionado'}`,
+        `Correo: ${correo}`
+    ];
+
+    for (let i = 0; i < datosPersonales.length; i++) {
+        doc.text(datosPersonales[i], margin, y);
+        y += 6;
+    }
+
+    // Foto del Alumno
+    const cuadroY = y + 10;
+    const cuadroH = 55;
+    const cuadroW = pageWidth - margin * 2;
+    doc.roundedRect(margin, cuadroY, cuadroW, cuadroH, 3, 3);
+
+    const photoMaxW = 45;
+    const photoMaxH = 55;
+    let img = await new Promise(res => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.src = fotoBase64;
+    });
+
+    const r = img.width / img.height;
+    let photoUsedW = photoMaxW;
+    let photoUsedH = photoUsedW / r;
+    if (photoUsedH > photoMaxH) {
+        photoUsedH = photoMaxH;
+        photoUsedW = photoUsedH * r;
+    }
+
+    const photoX = margin + 5;
+    const photoY = cuadroY + (cuadroH - photoUsedH) / 2;
+    doc.addImage(fotoBase64, formato,  photoX, photoY, photoUsedW, photoUsedH);
+
+    // Datos de Matrícula
+    y += cuadroH + 10;
+    doc.setFontSize(14);
+    doc.text("Datos de Matrícula", margin, y);
+    y += 8;
+
+    doc.setFontSize(12);
+    const datosMatricula = [
+        `Curso: ${curso}`,
+        `Optativa 1: ${optativa1}`,
+        `Optativa 2: ${optativa2}`
+    ];
+
+    for (let i = 0; i < datosMatricula.length; i++) {
+        doc.text(datosMatricula[i], margin, y);
+        y += 6;
+    }
+
+    // Dirección
+    y += 10;
+    doc.setFontSize(14);
+    doc.text("Dirección", margin, y);
+    y += 8;
+
+    doc.setFontSize(11);
+    const lines = doc.splitTextToSize(direccion, pageWidth - margin * 2);
+    for (const line of lines) {
+        if (y > 270) { 
+            doc.addPage(); 
+            y = margin; 
+        }
+        doc.text(line, margin, y);
+        y += 6;
+    }
+
+    // Pie de Página
+    y += 8;
+    const fecha = new Intl.DateTimeFormat("es-ES", { dateStyle: "full", timeStyle: "short" }).format(new Date());
+    doc.setFontSize(10);
+    doc.text(`Generado: ${fecha}`, margin, 290);
+
+    // Guardar PDF
+    doc.save(`${nia}.pdf`);
+}
+
+    </script>
+
+</body>
+
+</html>
