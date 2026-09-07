@@ -1,5 +1,16 @@
 # EmailMatriculaAutomation
 
+## TL;DR (English)
+
+End-to-end RPA automation (Robot Framework + Selenium) of a school
+enrollment process across two independent mail domains: a student fills a
+web form, a PDF with a QR code is generated and emailed to the school
+office, and the office pipeline reads it back, decodes the QR and replies —
+all over a fully local DNS + dual SMTP/IMAP Docker infrastructure, no
+Internet involved. See the architecture diagram below.
+
+![Arquitectura y flujo de EmailAutomationMatricula](docs/img/email-automation.webp)
+
 Automatización end-to-end del proceso de matriculación de un instituto entre dos
 dominios de correo independientes. Un alumno rellena un formulario web, se genera
 un PDF con un QR que codifica los datos de matrícula, se envía por correo a la
@@ -158,13 +169,21 @@ docker exec mailiessequerosserver dig -x 10.0.2.21 +short @10.0.2.10
 ### 3. Crear las cuentas de correo
 
 ```bash
-docker exec mailiessequerosserver setup email add secretaria@iessequeros.com secretaria123
-docker exec mailalumnosesserver  setup email add alumno1@alumnos.es        password123
-docker exec mailalumnosesserver  setup email add alumno2@alumnos.es        password123
+docker exec mailiessequerosserver setup email add secretaria@iessequeros.com <PASSWORD_SECRETARIA>
+docker exec mailalumnosesserver  setup email add alumno1@alumnos.es        <PASSWORD_ALUMNOS>
+docker exec mailalumnosesserver  setup email add alumno2@alumnos.es        <PASSWORD_ALUMNOS>
 ```
 
 Si ya existían (volúmenes persistentes), usa `setup email update` para
 fijarles la contraseña.
+
+`<PASSWORD_SECRETARIA>` y `<PASSWORD_ALUMNOS>` son marcadores de posición:
+elige valores propios para tu entorno local. El valor por defecto con el
+que vienen los robots está hardcodeado en `${PASSWORD}` dentro de
+`cliente/robot/cliente.robot` y en el argumento `password=` de
+`secretaria/matricula1.robot` / `enviar_correos.robot` — son credenciales de
+laboratorio 100% locales (red Docker aislada, sin salida a Internet), no
+secretos reales.
 
 > Estas credenciales son **las que esperan los robots** (`cliente.robot`,
 > `matricula1.robot`, `enviar_correos.robot`). Si las cambias aquí, cámbialas
@@ -234,16 +253,19 @@ Mantener sincronizadas:
 
 | Cuenta                       | Contraseña      | Usada en                    |
 |------------------------------|-----------------|------------------------------|
-| `secretaria@iessequeros.com` | `secretaria123` | `matricula1.robot`, `enviar_correos.robot` |
-| `alumno1@alumnos.es`         | `password123`   | `cliente.robot`              |
-| `alumno2@alumnos.es`         | `password123`   | `cliente.robot`              |
+| `secretaria@iessequeros.com` | `<PASSWORD_SECRETARIA>` | `matricula1.robot`, `enviar_correos.robot` |
+| `alumno1@alumnos.es`         | `<PASSWORD_ALUMNOS>`   | `cliente.robot`              |
+| `alumno2@alumnos.es`         | `<PASSWORD_ALUMNOS>`   | `cliente.robot`              |
 
 ### Servidores sin TLS
 
 El `compose.yml` no configura `SSL_TYPE`, por lo que SMTP/IMAP funcionan en
 **plano** (sin STARTTLS). El cliente Python `SmtpSender.py` intenta STARTTLS y
-cae a plano si no está disponible. Si quieres TLS, añade `SSL_TYPE=self-signed`
-y monta los certificados.
+cae a plano si no está disponible. Si quieres TLS, genera certificados
+autofirmados con `scripts/gen-certs.sh` (requiere `openssl`; escribe en
+`infraestructura/config_alumnos/ssl/` y `infraestructura/config_iessequeros/ssl/`),
+añade `SSL_TYPE=self-signed` y monta esos directorios en los servicios de
+`compose.yml`.
 
 ## Troubleshooting
 
@@ -268,7 +290,7 @@ Comprueba el INBOX:
 from secretaria.ImapMatriculas import ImapMatriculas
 print(ImapMatriculas(host="localhost", port=2143,
                      username="secretaria@iessequeros.com",
-                     password="secretaria123").debug_inbox_messages())
+                     password="<PASSWORD_SECRETARIA>").debug_inbox_messages())
 ```
 
 **Excel con cabeceras duplicadas o columnas en una sola**
@@ -294,9 +316,9 @@ robot enviar_correos.robot      # solo respuestas
 # Borrar correos de todas las carpetas IMAP
 python - <<'PY'
 import imaplib
-for user, pw, port in [("secretaria@iessequeros.com","secretaria123",2143),
-                        ("alumno1@alumnos.es","password123",1143),
-                        ("alumno2@alumnos.es","password123",1143)]:
+for user, pw, port in [("secretaria@iessequeros.com","<PASSWORD_SECRETARIA>",2143),
+                        ("alumno1@alumnos.es","<PASSWORD_ALUMNOS>",1143),
+                        ("alumno2@alumnos.es","<PASSWORD_ALUMNOS>",1143)]:
     c = imaplib.IMAP4("localhost", port); c.login(user, pw)
     for f in ["INBOX","matriculas"]:
         try:
@@ -320,3 +342,7 @@ cd infraestructura
 docker compose down            # mantiene volúmenes (cuentas, correos)
 docker compose down -v         # borra todo
 ```
+
+## Licencia
+
+MIT — ver [LICENSE](LICENSE)
