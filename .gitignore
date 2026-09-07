@@ -41,9 +41,18 @@ infraestructura/config_alumnos/mail-state/
 infraestructura/config_iessequeros/mail-data/
 infraestructura/config_iessequeros/mail-state/
 
+# Certificados TLS autofirmados (regenerar con scripts/gen-certs.sh)
+*.pem
+*.key
+*.crt
+*.csr
+
 # IDE
 .vscode/
 .idea/
 *.swp
 .DS_Store
 Thumbs.db
+
+# Windows/WSL
+*:Zone.Identifier
